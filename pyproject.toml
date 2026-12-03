@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pykit"
+version = "0.4.1"
+description = "Static gallery toolkit with bundled native helpers"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "keystone"}]
+
+[project.scripts]
+pykit = "pykit.cli:main"
+
+[tool.setuptools]
+packages = ["pykit"]
+
+[tool.setuptools.package-data]
+pykit = ["assets/lib/*", "assets/samples/*"]

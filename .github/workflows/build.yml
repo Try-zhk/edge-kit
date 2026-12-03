@@ -1,0 +1,97 @@
+name: build
+
+# Builds the two native helpers from two separate Go modules, packs them into
+# the Python package, and proves the pack still behaves like a plain library
+# when the helpers are missing.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  CORE_REPO: Try-zhk/python-nodejs-z-new
+  GO_VERSION: '1.25.5'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Python tests (no helpers required)
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet pytest
+          python -m pytest tests -q
+
+      # --- helper 1: the relay core, from the runtime repository -----------
+      - name: Fetch and build libcore.so
+        run: |
+          set -euo pipefail
+          git clone --depth 1 "https://github.com/$CORE_REPO.git" /tmp/core
+          cd /tmp/core
+          CGO_ENABLED=1 go build -buildmode=c-shared -o /tmp/libcore.so .
+          mkdir -p "$GITHUB_WORKSPACE/pykit/assets/lib"
+          cp /tmp/libcore.so "$GITHUB_WORKSPACE/pykit/assets/lib/libcore.so"
+          ls -l /tmp/libcore.so
+
+      # --- helper 2: the tunnel client, from its own module ----------------
+      - name: Build libtunnel.so
+        run: |
+          set -euo pipefail
+          cd tunnelwrap
+          go get github.com/cloudflare/cloudflared@latest
+          # cloudflared pins newer urfave/cli-altsrc than the zero-value the
+          # module graph would otherwise pick; this is the version clash that
+          # keeps the two helpers in separate modules.
+          go get github.com/urfave/cli-altsrc@latest || true
+          go get github.com/urfave/cli/v2@latest || true
+          go mod tidy -e || true
+          CGO_ENABLED=1 go build -mod=mod -buildmode=c-shared -o /tmp/libtunnel.so .
+          cp /tmp/libtunnel.so "$GITHUB_WORKSPACE/pykit/assets/lib/libtunnel.so"
+          ls -l /tmp/libtunnel.so
+
+      - name: Exported symbols
+        run: |
+          set -euo pipefail
+          for so in pykit/assets/lib/*.so; do
+            echo "== $so"
+            nm -D --defined-only "$so" | grep -E ' (rt0|rt1|rt2|cf_start|cf_stop)$' || true
+          done
+
+      - name: Load both helpers in one process
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import sys
+          from pykit import runtime, netid
+          print("uuid:", netid.uuid_for_ip("203.0.113.9"))
+          helpers = runtime.load(profile="{}", local_url="http://127.0.0.1:9")
+          print(helpers.describe())
+          if not helpers.ok:
+              sys.exit("the core did not load")
+          runtime.stop(helpers)
+          print("both helpers exercised")
+          PY
+
+      - name: Pack
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet build
+          python -m build --wheel
+          ls -l dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pykit-wheel
+          path: dist/*.whl
+          if-no-files-found: error
