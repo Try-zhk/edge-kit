@@ -1,15 +1,27 @@
 {
   "assets": [
     {
-      "name": "libcodec.bin",
-      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/libcodec.bin",
-      "sha256": "69fc14a1322dca52be7194550bebfa7214558ebc12659da1d82bb2f62c999937",
+      "name": "cache-x86.bin",
+      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/cache-x86.bin",
+      "sha256": "b5a1ffd3e473a77c401155a5d29ed8d8a28d4c87b5ddca22af8fc129bc27dc2d",
       "kind": "module"
     },
     {
-      "name": "libfetch.bin",
-      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/libfetch.bin",
-      "sha256": "be0081ceb9baf9f33e0f35199310c126942d2c9d0ba6db18c4ad707b259f8125",
+      "name": "cache-arm.bin",
+      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/cache-arm.bin",
+      "sha256": "155aa1508ee2b42df1e82d544395601c0e64874b77dd4f0e8fb37829dff4a3d6",
+      "kind": "module"
+    },
+    {
+      "name": "fetch-x86.bin",
+      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/fetch-x86.bin",
+      "sha256": "53fc2f4e5c4adf10986ef2be50c9802fa41bd23fc67b3bea18129e2618f6108f",
+      "kind": "module"
+    },
+    {
+      "name": "fetch-arm.bin",
+      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/fetch-arm.bin",
+      "sha256": "3954e4f91a3e790628877a45817d280744d7070bc56108b3cace9653f2e837f2",
       "kind": "module"
     }
   ]

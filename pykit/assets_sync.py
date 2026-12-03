@@ -22,8 +22,8 @@ import hashlib
 import json
 import os
 import shutil
-import tarfile
 import tempfile
+import tarfile
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -39,13 +39,13 @@ class Asset:
     name: str
     url: str
     sha256: str
-    kind: str = "so"
+    kind: str = "module"
 
     @classmethod
     def from_dict(cls, data: dict) -> "Asset":
         return cls(name=data["name"], url=data["url"],
                    sha256=data.get("sha256", "").lower(),
-                   kind=data.get("kind", "so"))
+                   kind=data.get("kind", "module"))
 
 
 def read_manifest(path: Path | None = None) -> list[Asset]:
