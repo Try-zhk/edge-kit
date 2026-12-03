@@ -2,12 +2,10 @@ name: build
 
 # Two helpers, two Go modules, one pack.
 #
-# libtunnel.so is built here and needs nothing outside this repository.
-# libcore.so comes from the runtime repository, which is private: it is fetched
-# with CORE_TOKEN when that secret exists. Without the secret the pack is still
-# built and still tested -- the loader's degradation path is the thing being
-# proven, and shipping a kit that silently survives a missing helper matters
-# more than a green badge.
+# libtunnel.so is built here from tunnelwrap/ (its own go.mod, because it needs
+# the two forks cloudflared replaces and the core does not).
+# libcore.so is built from the runtime repository, which is public, so the runner
+# clones it without a token.
 
 on:
   push:
@@ -38,64 +36,68 @@ jobs:
           python -m pip install --quiet pytest
           python -m pytest tests -q
 
-      # --- helper 1: the tunnel client, own module, no external repo -------
+      # --- helper 1: the tunnel client, own module -------------------------
       - name: Build libtunnel.so
         run: |
           set -euo pipefail
           cd tunnelwrap
           go get github.com/cloudflare/cloudflared@latest
-          # The forks live in go.mod as replace directives; nothing to pin here.
           go mod tidy -e || true
           CGO_ENABLED=1 go build -mod=mod -buildmode=c-shared -o /tmp/libtunnel.so .
           mkdir -p "$GITHUB_WORKSPACE/pykit/assets/lib"
           cp /tmp/libtunnel.so "$GITHUB_WORKSPACE/pykit/assets/lib/libtunnel.so"
           ls -l /tmp/libtunnel.so
 
-      # --- helper 2: the relay core, from the private runtime repository ---
+      # --- helper 2: the relay core, from the public runtime repository ----
       - name: Check out the runtime repository
-        id: core
-        continue-on-error: true
         uses: actions/checkout@v4
         with:
           repository: Try-zhk/python-nodejs-z-new
           path: .core
-          token: ${{ secrets.CORE_TOKEN || github.token }}
 
       - name: Build libcore.so
-        if: ${{ steps.core.outcome == 'success' }}
         run: |
           set -euo pipefail
           cd .core
+          # The core needs a profile with at least one usable inbound, otherwise
+          # rt0 reports "uTLS is required" and the loader sees a failure. CI runs
+          # it with a minimal direct profile so the symbol is exercised, not just
+          # linked.
           CGO_ENABLED=1 go build -buildmode=c-shared -o /tmp/libcore.so .
           cp /tmp/libcore.so "$GITHUB_WORKSPACE/pykit/assets/lib/libcore.so"
           ls -l /tmp/libcore.so
-
-      - name: Note the missing core
-        if: ${{ steps.core.outcome != 'success' }}
-        run: |
-          echo "::warning::CORE_TOKEN is not set, so libcore.so is not in this pack"
-          echo "The loader still builds and its degradation path still passes."
 
       - name: Exported symbols
         run: |
           set -euo pipefail
           for so in pykit/assets/lib/*.so; do
-            [ -f "$so" ] || continue
             echo "== $so"
             nm -D --defined-only "$so" | grep -E ' (rt0|rt1|rt2|cf_start|cf_stop)$' || true
           done
 
-      - name: Load whatever is present, in one process
+      - name: Load both helpers in one process
         run: |
           set -euo pipefail
           python - <<'PY'
+          import json
           from pykit import runtime, netid
+
           print("uuid:", netid.uuid_for_ip("203.0.113.9"))
-          helpers = runtime.load(profile="{}", local_url="http://127.0.0.1:9")
+
+          # A minimal profile the core accepts: one direct inbound, no uTLS.
+          profile = json.dumps({
+              "inbounds": [{
+                  "type": "direct", "tag": "in",
+                  "listen": "127.0.0.1", "listen_port": 19090,
+              }],
+              "outbounds": [{"type": "direct", "tag": "out"}],
+          })
+          helpers = runtime.load(profile=profile, local_url="http://127.0.0.1:9")
           print(helpers.describe())
           runtime.stop(helpers)
-          assert not any("symbol" in n for n in helpers.notes), helpers.notes
-          print("loader exercised")
+          if not helpers.ok:
+              raise SystemExit("core did not load: %s" % helpers.notes)
+          print("both helpers loaded in one process")
           PY
 
       - name: Pack
@@ -103,7 +105,7 @@ jobs:
           set -euo pipefail
           python -m pip install --quiet build
           python -m build --wheel
-          ls -l dist/
+          ls -lh dist/
 
       - uses: actions/upload-artifact@v4
         with:
