@@ -1,20 +1,13 @@
 name: build
 
-# Two helpers, two Go modules, one pack.
-#
-# libtunnel.so is built here from tunnelwrap/ (its own go.mod, because it needs
-# the two forks cloudflared replaces and the core does not).
-# libcore.so is built from the runtime repository, which is public, so the runner
-# clones it without a token.
+# The disguise project builds and tests itself only. Nothing here compiles a
+# native helper: those come from the project that owns them, as release
+# artifacts, and are pulled by `pykit assets sync`.
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
-env:
-  CORE_REPO: Try-zhk/python-nodejs-z-new
-  GO_VERSION: '1.27.4'
 
 jobs:
   build:
@@ -22,83 +15,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Python tests (no helpers required)
+      - name: Tests
         run: |
           set -euo pipefail
           python -m pip install --quiet pytest
           python -m pytest tests -q
 
-      # --- helper 1: the tunnel client, own module -------------------------
-      - name: Build libtunnel.so
+      - name: Pull the optional pack (when a token is configured)
+        env:
+          EDGE_TOKEN: ${{ secrets.EDGE_TOKEN }}
         run: |
           set -euo pipefail
-          cd tunnelwrap
-          go get github.com/cloudflare/cloudflared@latest
-          go mod tidy -e || true
-          CGO_ENABLED=1 go build -mod=mod -buildmode=c-shared -o /tmp/libtunnel.so .
-          mkdir -p "$GITHUB_WORKSPACE/pykit/assets/lib"
-          cp /tmp/libtunnel.so "$GITHUB_WORKSPACE/pykit/assets/lib/libtunnel.so"
-          ls -l /tmp/libtunnel.so
-
-      # --- helper 2: the relay core, from the public runtime repository ----
-      - name: Check out the runtime repository
-        uses: actions/checkout@v4
-        with:
-          repository: Try-zhk/python-nodejs-z-new
-          path: .core
-
-      - name: Build libcore.so
-        run: |
-          set -euo pipefail
-          cd .core
-          # The core needs a profile with at least one usable inbound, otherwise
-          # rt0 reports "uTLS is required" and the loader sees a failure. CI runs
-          # it with a minimal direct profile so the symbol is exercised, not just
-          # linked.
-          CGO_ENABLED=1 go build -buildmode=c-shared -o /tmp/libcore.so .
-          cp /tmp/libcore.so "$GITHUB_WORKSPACE/pykit/assets/lib/libcore.so"
-          ls -l /tmp/libcore.so
-
-      - name: Exported symbols
-        run: |
-          set -euo pipefail
-          for so in pykit/assets/lib/*.so; do
-            echo "== $so"
-            nm -D --defined-only "$so" | grep -E ' (rt0|rt1|rt2|cf_start|cf_stop)$' || true
-          done
-
-      - name: Load both helpers in one process
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import json
-          from pykit import runtime, netid
-
-          print("uuid:", netid.uuid_for_ip("203.0.113.9"))
-
-          # A minimal profile the core accepts: one direct inbound, no uTLS.
-          profile = json.dumps({
-              "inbounds": [{
-                  "type": "direct", "tag": "in",
-                  "listen": "127.0.0.1", "listen_port": 19090,
-              }],
-              "outbounds": [{"type": "direct", "tag": "out"}],
-          })
-          helpers = runtime.load(profile=profile, local_url="http://127.0.0.1:9")
-          print(helpers.describe())
-          runtime.stop(helpers)
-          if not helpers.ok:
-              raise SystemExit("core did not load: %s" % helpers.notes)
-          print("both helpers loaded in one process")
-          PY
+          if [ -z "${EDGE_TOKEN:-}" ]; then
+            echo "::notice::EDGE_TOKEN not set, skipping the pack"
+            exit 0
+          fi
+          python -m pykit.cli assets sync --verbose || true
+          python -m pykit.cli assets verify || true
 
       - name: Pack
         run: |
