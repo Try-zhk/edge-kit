@@ -2,13 +2,13 @@
   "assets": [
     {
       "name": "libcore.so",
-      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/assets/core-x86.so",
+      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/core-x86.so",
       "sha256": "",
       "kind": "so"
     },
     {
       "name": "libtunnel.so",
-      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/assets/tunnel-x86.so",
+      "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/tunnel-x86.so",
       "sha256": "",
       "kind": "so"
     }
