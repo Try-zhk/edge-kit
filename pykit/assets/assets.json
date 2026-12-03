@@ -3,13 +3,13 @@
     {
       "name": "libcore.so",
       "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/core-x86.so",
-      "sha256": "",
+      "sha256": "c6f52be9ac6ca8755ff0fd16c5fc37c2a89cd1b6470a754721c67cc8440e1946",
       "kind": "so"
     },
     {
       "name": "libtunnel.so",
       "url": "https://github.com/Try-zhk/python-nodejs-z-new/releases/download/latest/tunnel-x86.so",
-      "sha256": "",
+      "sha256": "c1458240b7586baf0948eb2c010fe843205c7956a54d8d255827ba41ffab0d95",
       "kind": "so"
     }
   ]
