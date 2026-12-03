@@ -16,7 +16,7 @@ on:
 
 env:
   CORE_REPO: Try-zhk/python-nodejs-z-new
-  GO_VERSION: '1.25.5'
+  GO_VERSION: '1.27.4'
 
 jobs:
   build:
@@ -44,11 +44,7 @@ jobs:
           set -euo pipefail
           cd tunnelwrap
           go get github.com/cloudflare/cloudflared@latest
-          # cloudflared pins a newer urfave/cli-altsrc than a bare graph would
-          # resolve; that clash is exactly why the two helpers keep separate
-          # modules instead of sharing one go.mod.
-          go get github.com/urfave/cli/v2@latest || true
-          go get github.com/urfave/cli-altsrc@latest || true
+          # The forks live in go.mod as replace directives; nothing to pin here.
           go mod tidy -e || true
           CGO_ENABLED=1 go build -mod=mod -buildmode=c-shared -o /tmp/libtunnel.so .
           mkdir -p "$GITHUB_WORKSPACE/pykit/assets/lib"
