@@ -9,7 +9,12 @@ build/
 site/
 .venv/
 
-# Fetched assets: the pack is produced and published by the upstream project,
-# never committed here. `pykit assets sync` fills this directory at runtime.
-pykit/assets/lib/*
-!pykit/assets/lib/.gitkeep
+# The pack is committed here on purpose.
+#
+# This repository is the front: a launcher only ever names it, never the project
+# that builds the modules. Keeping the .bin files out of the tree would push the
+# launcher to fetch them from where they are built, which puts that project's
+# name in a file anyone can read -- the opposite of the point.
+#
+# `pykit assets sync` still verifies them against assets.json and replaces a
+# stale copy, so the digests stay authoritative even though the files are here.
