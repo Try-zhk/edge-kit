@@ -8,3 +8,8 @@ build/
 *.egg-info/
 site/
 .venv/
+
+# Fetched assets: the pack is produced and published by the upstream project,
+# never committed here. `pykit assets sync` fills this directory at runtime.
+pykit/assets/lib/*
+!pykit/assets/lib/.gitkeep

@@ -26,7 +26,20 @@ def cmd_assets_sync(args: argparse.Namespace) -> int:
     if not assets:
         print("no assets declared", file=sys.stderr)
         return 2
-    report = assets_sync.sync(assets, verbose=args.verbose)
+
+    # Loaders are what runs at all; modules are the optional parts. A caller
+    # that already knows it will not use one of them skips the download.
+    loaders = [a for a in assets if a.is_loader]
+    modules = [a for a in assets if not a.is_loader]
+
+    report = assets_sync.sync_loaders(loaders, verbose=args.verbose)
+    if args.with_modules and modules:
+        extra = assets_sync.sync_modules(modules, verbose=args.verbose)
+        for key in ("fetched", "skipped", "failed"):
+            report[key].extend(extra[key])
+    elif modules:
+        report["skipped"].extend("%s:not-requested" % a.name for a in modules)
+
     print(json.dumps(report))
     return 1 if report["failed"] else 0
 
@@ -57,6 +70,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p_sync = assets_sub.add_parser("sync", help="fetch and verify the pack")
     p_sync.add_argument("--manifest", default="")
+    p_sync.add_argument("--with-modules", action="store_true",
+                        help="also fetch the optional modules, not just the loaders")
     p_sync.add_argument("--verbose", action="store_true")
     p_sync.set_defaults(func=cmd_assets_sync)
 
