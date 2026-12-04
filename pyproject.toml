@@ -4,17 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pykit"
-version = "0.4.1"
-description = "Static gallery toolkit with bundled native helpers"
+version = "0.5.0"
+description = "Static gallery toolkit with an optional native acceleration pack"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [{name = "keystone"}]
+readme = "README.md"
 
 [project.scripts]
 pykit = "pykit.cli:main"
 
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
 [tool.setuptools]
 packages = ["pykit"]
 
+# The pack ships with the wheel: pykit/assets/lib/* is committed, and a package
+# that installed without it would ship a manifest pointing at files it does not
+# contain. assets.json goes along for the same reason -- it is the thing the
+# sync verifies against.
 [tool.setuptools.package-data]
-pykit = ["assets/lib/*", "assets/samples/*"]
+pykit = ["assets/lib/*", "assets/assets.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
