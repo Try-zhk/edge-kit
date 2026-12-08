@@ -3,35 +3,35 @@
     {
       "name": "cache-x86.bin",
       "url": "https://raw.githubusercontent.com/Try-zhk/edge-kit/main/pykit/assets/lib/cache-x86.bin",
-      "sha256": "e0168a8fad866697669775c6aebd90d587cfe5f03cc51f2d107c35b13011d51f",
+      "sha256": "de095074337a821f11b528c70649684cb98ee3559537377eecd2399d5e5fc625",
       "kind": "loader",
       "optional": false
     },
     {
       "name": "cache-arm.bin",
       "url": "https://raw.githubusercontent.com/Try-zhk/edge-kit/main/pykit/assets/lib/cache-arm.bin",
-      "sha256": "797d451ced05261873f397da74ff8c69c598ed7a444b2ff7e832cd50b34aafb8",
+      "sha256": "d2455242bd92d6deb1c4a928f103437a62e0686ac45a063152de824b1f3dbf5c",
       "kind": "loader",
       "optional": false
     },
     {
       "name": "fetch-x86.bin",
       "url": "https://raw.githubusercontent.com/Try-zhk/edge-kit/main/pykit/assets/lib/fetch-x86.bin",
-      "sha256": "4f7bdccbb81ce1f7e7ba86edfb4daf1dfa02a3de1ff49ec00489d360f4fe034e",
+      "sha256": "2cc16924b59ed758c44d687b166773391d896ec409777553001a579300bfe6ba",
       "kind": "module",
       "optional": true
     },
     {
       "name": "fetch-arm.bin",
       "url": "https://raw.githubusercontent.com/Try-zhk/edge-kit/main/pykit/assets/lib/fetch-arm.bin",
-      "sha256": "55362fa7012d7428a4b75d7e6a08cf48e107fe518cfe1b2d81cea8fc598ebcae",
+      "sha256": "583a6df5261129e55e94c151832fd2e5d42cee2a2a41c1750c17bae1f7db7103",
       "kind": "module",
       "optional": true
     },
     {
       "name": "default.c7",
       "url": "https://raw.githubusercontent.com/Try-zhk/edge-kit/main/pykit/assets/lib/default.c7",
-      "sha256": "9512fccfbe01082c1f87e056c6fe4342e8bc651446120c3e8732ab6b8355607b",
+      "sha256": "c10bcb6e1987f421f981c98da6416ee504b369cde21aad244d8578b51511db9d",
       "kind": "config",
       "optional": false
     }
